@@ -6,5 +6,5 @@ import org.springframework.core.io.Resource;
 import java.time.Duration;
 
 @ConfigurationProperties("bff.tokens")
-record TokenProperties(String issuer, Duration lifetime, Resource privateKey) {
+public record TokenProperties(String issuer, Duration lifetime, Resource privateKey) {
 }

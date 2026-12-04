@@ -1,6 +1,5 @@
 package com.colima.bff.service;
 
-import com.colima.bff.config.UserTokenIssuer;
 import com.colima.bff.exception.InvalidCredentialsException;
 import com.colima.bff.model.LoginRequest;
 import com.colima.bff.model.LoginResponse;

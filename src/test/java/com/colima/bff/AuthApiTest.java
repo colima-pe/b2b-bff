@@ -1,6 +1,6 @@
 package com.colima.bff;
 
-import com.colima.bff.config.ServiceTokenIssuer;
+import com.colima.bff.service.ServiceTokenIssuer;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
