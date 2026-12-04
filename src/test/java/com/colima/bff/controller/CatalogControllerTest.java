@@ -1,7 +1,11 @@
-package com.colima.bff;
+package com.colima.bff.controller;
 
+import com.colima.bff.TestContracts;
+import com.colima.bff.TestSigningKeys;
+import com.colima.bff.TestcontainersConfiguration;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,10 +34,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Tag("component")
 @Import({TestcontainersConfiguration.class, TestSigningKeys.class})
 @SpringBootTest
 @AutoConfigureMockMvc
-class CatalogApiTest {
+class CatalogControllerTest {
+
+    private static final String CONTRACT = "contracts/bff-catalog.yaml";
 
     @RegisterExtension
     static final WireMockExtension PIM = WireMockExtension.newInstance()
@@ -66,7 +73,9 @@ class CatalogApiTest {
     void forbidsAnotherUsersStoreWithoutCallingPim() throws Exception {
         call("maria@demo.test", "/api/v1/products?storeId=" + storeId("Ferretería Pepito"))
                 .andExpect(status().isForbidden());
-        call("maria@demo.test", "/api/v1/products?storeId=999999").andExpect(status().isForbidden());
+        call("maria@demo.test", "/api/v1/products?storeId=999999")
+                .andExpect(status().isForbidden())
+                .andExpect(TestContracts.matches(CONTRACT));
 
         PIM.verify(0, anyRequestedFor(anyUrl()));
     }
@@ -75,20 +84,40 @@ class CatalogApiTest {
     void listsBrands() throws Exception {
         PIM.stubFor(get(urlPathEqualTo("/api/v1/brands")).willReturn(okJson("[{\"id\":1,\"name\":\"Cumbre\"}]")));
 
-        call("maria@demo.test", "/api/v1/brands").andExpect(jsonPath("$[0].name").value("Cumbre"));
+        call("maria@demo.test", "/api/v1/brands")
+                .andExpect(TestContracts.matches(CONTRACT))
+                .andExpect(jsonPath("$[0].name").value("Cumbre"));
+    }
+
+    @Test
+    void returnsProductsAsTheContractSays() throws Exception {
+        PIM.stubFor(get(urlPathEqualTo("/api/v1/products")).willReturn(okJson("""
+                {"items":[{"id":1,"sku":"CEM-001","name":"Cemento Portland Tipo I","description":null,
+                  "brand":{"id":1,"name":"Cumbre"},"category":"Cemento","unit":"bolsa 42.5 kg",
+                  "price":29.50,"minQuantity":10,"availableStock":500,
+                  "imageUrl":"/media/colima-public/pim/products/1/a.webp"}],
+                 "page":0,"size":20,"totalItems":1,"totalPages":1}
+                """)));
+
+        call("maria@demo.test", "/api/v1/products?storeId=" + storeId("Ferretería El Constructor"))
+                .andExpect(status().isOk())
+                .andExpect(TestContracts.matches(CONTRACT));
     }
 
     @Test
     void answers503WhenPimFails() throws Exception {
         PIM.stubFor(get(anyUrl()).willReturn(aResponse().withStatus(500)));
 
-        call("maria@demo.test", "/api/v1/brands").andExpect(status().isServiceUnavailable());
+        call("maria@demo.test", "/api/v1/brands")
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(TestContracts.matches(CONTRACT));
     }
 
     @Test
     void requiresAUserToken() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/brands"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(TestContracts.matches(CONTRACT));
     }
 
     @ParameterizedTest
