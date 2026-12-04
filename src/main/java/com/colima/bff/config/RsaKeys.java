@@ -9,12 +9,12 @@ import java.io.UncheckedIOException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 
-final class RsaKeys {
+public final class RsaKeys {
 
     private RsaKeys() {
     }
 
-    static RSAPrivateKey privateKey(Resource resource) {
+    public static RSAPrivateKey privateKey(Resource resource) {
         try (InputStream input = resource.getInputStream()) {
             return RsaKeyConverters.pkcs8().convert(input);
         } catch (IOException e) {
@@ -22,7 +22,7 @@ final class RsaKeys {
         }
     }
 
-    static RSAPublicKey publicKey(Resource resource) {
+    public static RSAPublicKey publicKey(Resource resource) {
         try (InputStream input = resource.getInputStream()) {
             return RsaKeyConverters.x509().convert(input);
         } catch (IOException e) {

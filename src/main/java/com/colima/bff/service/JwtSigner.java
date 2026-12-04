@@ -1,5 +1,6 @@
-package com.colima.bff.config;
+package com.colima.bff.service;
 
+import com.colima.bff.config.RsaKeys;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;

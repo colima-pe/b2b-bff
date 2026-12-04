@@ -6,6 +6,6 @@ import org.springframework.core.io.Resource;
 import java.time.Duration;
 
 @ConfigurationProperties("bff.auth")
-record UserTokenProperties(
+public record UserTokenProperties(
         String issuer, String audience, Duration lifetime, Resource privateKey, Resource publicKey) {
 }

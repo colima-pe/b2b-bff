@@ -1,5 +1,6 @@
 package com.colima.bff.config;
 
+import com.colima.bff.service.ServiceTokenIssuer;
 import com.colima.bff.client.PimClient;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

@@ -1,5 +1,6 @@
-package com.colima.bff.config;
+package com.colima.bff.service;
 
+import com.colima.bff.config.UserTokenProperties;
 import com.colima.bff.model.Store;
 import com.colima.bff.model.User;
 import com.nimbusds.jwt.JWTClaimsSet;

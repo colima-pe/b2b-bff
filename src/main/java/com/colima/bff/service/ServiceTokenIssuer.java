@@ -1,5 +1,6 @@
-package com.colima.bff.config;
+package com.colima.bff.service;
 
+import com.colima.bff.config.TokenProperties;
 import com.nimbusds.jwt.JWTClaimsSet;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;

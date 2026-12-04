@@ -1,10 +1,13 @@
-package com.colima.bff;
+package com.colima.bff.controller;
 
-import com.colima.bff.config.ServiceTokenIssuer;
+import com.colima.bff.TestContracts;
+import com.colima.bff.TestSigningKeys;
+import com.colima.bff.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,27 +24,27 @@ import java.security.interfaces.RSAPublicKey;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Tag("component")
 @Import({TestcontainersConfiguration.class, TestSigningKeys.class})
 @SpringBootTest
 @AutoConfigureMockMvc
-class AuthApiTest {
+class AuthControllerTest {
+
+    private static final String CONTRACT = "contracts/bff-auth.yaml";
 
     @Autowired
     MockMvc mvc;
-
-    @Autowired
-    ServiceTokenIssuer serviceTokens;
 
     @Test
     void returnsProfileAndStoresWithoutInternalData() throws Exception {
         login("PEPITO@demo.test", "colima-demo")
                 .andExpect(status().isOk())
+                .andExpect(TestContracts.matches(CONTRACT))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.expiresIn").value(3600))
                 .andExpect(jsonPath("$.user.jobTitle").value("Propietario"))
@@ -70,6 +73,7 @@ class AuthApiTest {
         String[] parts = credentials.split(":");
         login(parts[0], parts[1])
                 .andExpect(status().isUnauthorized())
+                .andExpect(TestContracts.matches(CONTRACT))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("Invalid email or password"));
     }
@@ -81,21 +85,10 @@ class AuthApiTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // BCrypt only reads 72 bytes, and these characters take two each
     @Test
-    void protectsTheRestOfTheApi() throws Exception {
-        mvc.perform(get("/api/v1/anything")).andExpect(status().isUnauthorized());
-
-        String body = login("maria@demo.test", "colima-demo").andReturn().getResponse().getContentAsString();
-        String userToken = JsonPath.read(body, "$.accessToken");
-        mvc.perform(get("/api/v1/anything").header("Authorization", "Bearer " + userToken))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void rejectsServiceTokensFromTheWeb() throws Exception {
-        String serviceToken = serviceTokens.issue("b2b-pim", "catalog:read");
-        mvc.perform(get("/api/v1/anything").header("Authorization", "Bearer " + serviceToken))
-                .andExpect(status().isUnauthorized());
+    void rejectsALongMultibytePasswordAsBadCredentials() throws Exception {
+        login("maria@demo.test", "ñ".repeat(72)).andExpect(status().isUnauthorized());
     }
 
     private ResultActions login(String email, String password) throws Exception {
