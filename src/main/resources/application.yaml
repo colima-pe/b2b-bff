@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: b2b-bff
+  profiles:
+    default: dev
+  mvc:
+    problemdetails:
+      enabled: true
+  config:
+    import: optional:file:../infra/.env[.properties]   # local only
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/colima
+    username: bff
+    password: ${BFF_DB_PASSWORD}
+    hikari:
+      schema: bff
+  flyway:
+    default-schema: bff
+bff:
+  auth:
+    issuer: b2b-bff
+    audience: app-web
+    lifetime: 1h
+    private-key: ${BFF_USER_PRIVATE_KEY_LOCATION}
+    public-key: ${BFF_USER_PUBLIC_KEY_LOCATION}
+  tokens:
+    issuer: b2b-bff
+    lifetime: 2m
+    private-key: ${BFF_PRIVATE_KEY_LOCATION}
+  clients:
+    pim:
+      base-url: ${PIM_BASE_URL}
+      audience: b2b-pim
+      scope: catalog:read
+      connect-timeout: 2s
+      read-timeout: 5s
