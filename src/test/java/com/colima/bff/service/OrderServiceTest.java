@@ -4,6 +4,7 @@ import com.colima.bff.client.OmsClient;
 import com.colima.bff.exception.OrderRejectedException;
 import com.colima.bff.exception.OrdersUnavailableException;
 import com.colima.bff.exception.StoreAccessDeniedException;
+import com.colima.bff.model.CancelOrderRequest;
 import com.colima.bff.model.CreateOrderRequest;
 import com.colima.bff.model.OrderCommand;
 import com.colima.bff.model.OrderReply;
@@ -49,6 +50,23 @@ class OrderServiceTest {
         OrderCommand.Create first = (OrderCommand.Create) sent.getAllValues().getFirst();
         assertThat(first.siteId()).isEqualTo(2);
         assertThat(first.countryCode()).isEqualTo("CO");
+        assertThat(sent.getAllValues().getLast().sourceId()).isEqualTo(first.sourceId());
+    }
+
+    // A cancel is keyed by the order and keeps its operation id on retries
+    @Test
+    void sendsACancellation() {
+        givenStore();
+        given(oms.send(any())).willReturn(reply(Result.ACCEPTED, null));
+
+        service.cancel(7, "CRT.CO.00000001", KEY, new CancelOrderRequest(3));
+        service.cancel(7, "CRT.CO.00000001", KEY, new CancelOrderRequest(3));
+
+        ArgumentCaptor<OrderCommand> sent = ArgumentCaptor.forClass(OrderCommand.class);
+        then(oms).should(times(2)).send(sent.capture());
+        OrderCommand.Cancel first = (OrderCommand.Cancel) sent.getAllValues().getFirst();
+        assertThat(first.type()).isEqualTo("CANCEL_ORDER");
+        assertThat(first.key()).isEqualTo("CRT.CO.00000001");
         assertThat(sent.getAllValues().getLast().sourceId()).isEqualTo(first.sourceId());
     }
 

@@ -5,6 +5,7 @@ import com.colima.bff.exception.OrderNotFoundException;
 import com.colima.bff.exception.OrderRejectedException;
 import com.colima.bff.exception.OrdersUnavailableException;
 import com.colima.bff.exception.StoreAccessDeniedException;
+import com.colima.bff.model.CancelOrderRequest;
 import com.colima.bff.model.ConfirmOrderRequest;
 import com.colima.bff.model.ConfirmationResponse;
 import com.colima.bff.model.CreateOrderRequest;
@@ -49,6 +50,12 @@ public class OrderService {
         OrderReply reply = send(OrderCommand.Confirm.of(sourceId, orderId, Instant.now(), store, userId,
                 new OrderCommand.Payment(request.amount(), request.currency())));
         return new ConfirmationResponse(reply.confirmationId(), reply.order());
+    }
+
+    public Order cancel(long userId, String orderId, UUID idempotencyKey, CancelOrderRequest request) {
+        Store store = store(userId, request.storeId());
+        UUID sourceId = sourceId("cancel:" + orderId, userId, idempotencyKey);
+        return send(OrderCommand.Cancel.of(sourceId, orderId, Instant.now(), store, userId)).order();
     }
 
     public OrderPage list(long userId, long storeId, int page, int size) {

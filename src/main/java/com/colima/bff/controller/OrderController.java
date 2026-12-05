@@ -1,5 +1,6 @@
 package com.colima.bff.controller;
 
+import com.colima.bff.model.CancelOrderRequest;
 import com.colima.bff.model.ConfirmOrderRequest;
 import com.colima.bff.model.ConfirmationResponse;
 import com.colima.bff.model.CreateOrderRequest;
@@ -60,6 +61,15 @@ class OrderController {
             @RequestHeader("Idempotency-Key") UUID idempotencyKey,
             @Valid @RequestBody ConfirmOrderRequest request) {
         return orders.confirm(userId(user), orderId, idempotencyKey, request);
+    }
+
+    @PostMapping("/{orderId}/cancellation")
+    Order cancel(
+            @AuthenticationPrincipal Jwt user,
+            @PathVariable @Pattern(regexp = ORDER_ID) String orderId,
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+            @Valid @RequestBody CancelOrderRequest request) {
+        return orders.cancel(userId(user), orderId, idempotencyKey, request);
     }
 
     @GetMapping
