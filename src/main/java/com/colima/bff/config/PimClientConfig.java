@@ -1,6 +1,6 @@
 package com.colima.bff.config;
 
-import com.colima.bff.service.ServiceTokenIssuer;
+import com.colima.bff.service.ServiceTokenProvider;
 import com.colima.bff.client.PimClient;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -16,19 +16,16 @@ import java.net.http.HttpClient;
 @EnableConfigurationProperties(PimClientProperties.class)
 class PimClientConfig {
 
-    // Every request carries a fresh token for b2b-pim
+    // Every request carries a token that only b2b-pim accepts
     @Bean
-    PimClient pimClient(RestClient.Builder builder, PimClientProperties properties, ServiceTokenIssuer tokens) {
+    PimClient pimClient(RestClient.Builder builder, PimClientProperties properties, ServiceTokenProvider tokens) {
         HttpClient http = HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
         JdkClientHttpRequestFactory requests = new JdkClientHttpRequestFactory(http);
         requests.setReadTimeout(properties.readTimeout());
         RestClient client = builder
                 .baseUrl(properties.baseUrl())
                 .requestFactory(requests)
-                .requestInterceptor((request, body, execution) -> {
-                    request.getHeaders().setBearerAuth(tokens.issue(properties.audience(), properties.scope()));
-                    return execution.execute(request, body);
-                })
+                .requestInterceptor(new BearerInterceptor(tokens, properties.audience(), properties.scope()))
                 .build();
         return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(client))
                 .build()

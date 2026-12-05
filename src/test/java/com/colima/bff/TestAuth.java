@@ -15,6 +15,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 
 import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.Date;
@@ -36,7 +38,7 @@ public class TestAuth {
     public static final String PEPITO = "00000000-0000-4000-8000-000000000001";
     public static final String MARIA = "00000000-0000-4000-8000-000000000002";
 
-    public static final KeyPair KEYS = TestSigningKeys.newKeyPair();
+    public static final KeyPair KEYS = newKeyPair();
 
     public static final WireMockServer SERVER = start();
 
@@ -66,9 +68,33 @@ public class TestAuth {
                 .expirationTime(Date.from(Instant.now().plusSeconds(3600)));
     }
 
+    private static KeyPair newKeyPair() {
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            return generator.generateKeyPair();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // Service tokens name their audience, so tests can tell them apart
+    private static void stubServiceTokens(WireMockServer server) {
+        Map.of("b2b-pim", "catalog:read", "b2b-oms", "orders:read").forEach((audience, scope) ->
+                server.stubFor(post(urlPathEqualTo("/oauth/token"))
+                        .withFormParam("grant_type", equalTo("client_credentials"))
+                        .withFormParam("client_id", equalTo("b2b-bff"))
+                        .withFormParam("client_secret", equalTo(SECRET))
+                        .withFormParam("audience", equalTo(audience))
+                        .withFormParam("scope", equalTo(scope))
+                        .willReturn(okJson(("{\"access_token\":\"token-for-%s\",\"token_type\":\"Bearer\","
+                                + "\"expires_in\":120,\"scope\":\"%s\"}").formatted(audience, scope)))));
+    }
+
     private static WireMockServer start() {
         WireMockServer server = new WireMockServer(wireMockConfig().dynamicPort());
         server.start();
+        stubServiceTokens(server);
         RSAKey key = new RSAKey.Builder((RSAPublicKey) KEYS.getPublic()).keyUse(KeyUse.SIGNATURE).build();
         server.stubFor(get(urlPathEqualTo("/.well-known/jwks.json"))
                 .willReturn(okJson(new JWKSet(key).toString())));

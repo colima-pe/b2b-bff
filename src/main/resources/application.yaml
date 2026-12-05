@@ -27,10 +27,6 @@ spring:
         request.timeout.ms: 5000
         delivery.timeout.ms: 8000
 bff:
-  tokens:
-    issuer: b2b-bff
-    lifetime: 2m
-    private-key: ${BFF_PRIVATE_KEY_LOCATION}
   clients:
     auth:
       base-url: ${AUTH_BASE_URL}
@@ -42,14 +38,14 @@ bff:
       read-timeout: 5s
     pim:
       base-url: ${PIM_BASE_URL}
-      audience: b2b-pim
-      scope: catalog:read
+      audience: ${PIM_AUDIENCE:b2b-pim}
+      scope: ${PIM_SCOPE:catalog:read}
       connect-timeout: 2s
       read-timeout: 5s
     oms:
       base-url: ${OMS_BASE_URL}
-      audience: b2b-oms
-      scope: orders:read
+      audience: ${OMS_AUDIENCE:b2b-oms}
+      scope: ${OMS_SCOPE:orders:read}
       connect-timeout: 2s
       read-timeout: 5s
       command-topic: oms.order-commands

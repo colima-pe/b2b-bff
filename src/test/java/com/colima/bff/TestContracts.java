@@ -32,18 +32,18 @@ public final class TestContracts {
     }
 
     // Last request received by a fake b2b-auth, and what it answered
-    public static void assertLastExchangeMatchesAuthContract(WireMockServer server) {
+    public static void assertLastExchangeMatchesAuthContract(WireMockServer server, String contract) {
         ServeEvent exchange = server.getAllServeEvents().getFirst();
         SimpleRequest request = SimpleRequest.Builder.post(exchange.getRequest().getUrl())
                 .withHeader("Authorization", exchange.getRequest().getHeader("Authorization"))
-                .withContentType("application/json")
+                .withContentType(exchange.getRequest().getHeader("Content-Type"))
                 .withBody(exchange.getRequest().getBodyAsString())
                 .build();
         SimpleResponse response = SimpleResponse.Builder.status(exchange.getResponse().getStatus())
                 .withContentType("application/json")
                 .withBody(exchange.getResponse().getBodyAsString())
                 .build();
-        ValidationReport report = validator("contracts/auth-login.yaml").validate(request, response);
+        ValidationReport report = validator(contract).validate(request, response);
         assertThat(report.hasErrors()).as(report.getMessages().toString()).isFalse();
     }
 

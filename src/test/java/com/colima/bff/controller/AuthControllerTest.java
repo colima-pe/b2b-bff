@@ -2,7 +2,6 @@ package com.colima.bff.controller;
 
 import com.colima.bff.TestAuth;
 import com.colima.bff.TestContracts;
-import com.colima.bff.TestSigningKeys;
 import com.colima.bff.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
@@ -30,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Tag("component")
-@Import({TestcontainersConfiguration.class, TestSigningKeys.class, TestAuth.class})
+@Import({TestcontainersConfiguration.class, TestAuth.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthControllerTest {

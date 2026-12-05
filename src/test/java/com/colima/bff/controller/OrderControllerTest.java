@@ -3,7 +3,6 @@ package com.colima.bff.controller;
 import com.colima.bff.TestAuth;
 import com.colima.bff.TestContracts;
 import com.colima.bff.TestOms;
-import com.colima.bff.TestSigningKeys;
 import com.colima.bff.TestcontainersConfiguration;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.jayway.jsonpath.JsonPath;
@@ -39,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Tag("component")
-@Import({TestcontainersConfiguration.class, TestSigningKeys.class, TestAuth.class, TestOms.class})
+@Import({TestcontainersConfiguration.class, TestAuth.class, TestOms.class})
 @SpringBootTest(properties = "bff.clients.oms.reply-timeout=5s")
 @AutoConfigureMockMvc
 class OrderControllerTest {

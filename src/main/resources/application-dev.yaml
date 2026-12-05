@@ -1,7 +1,5 @@
 # Local values; production sets environment variables
 bff:
-  tokens:
-    private-key: ${BFF_PRIVATE_KEY_LOCATION:file:./keys/b2b-bff.key.pem}
   clients:
     auth:
       base-url: ${AUTH_BASE_URL:http://localhost:8083}

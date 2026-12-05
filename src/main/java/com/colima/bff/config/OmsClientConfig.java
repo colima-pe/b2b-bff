@@ -3,7 +3,7 @@ package com.colima.bff.config;
 import com.colima.bff.client.DefaultOmsClient;
 import com.colima.bff.client.OmsClient;
 import com.colima.bff.client.OmsQueryApi;
-import com.colima.bff.service.ServiceTokenIssuer;
+import com.colima.bff.service.ServiceTokenProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,7 +39,7 @@ class OmsClientConfig {
     }
 
     @Bean
-    OmsClient omsClient(RestClient.Builder builder, OmsClientProperties properties, ServiceTokenIssuer tokens,
+    OmsClient omsClient(RestClient.Builder builder, OmsClientProperties properties, ServiceTokenProvider tokens,
                         ReplyingKafkaTemplate<String, String, String> kafka, JsonMapper json) {
         HttpClient http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
@@ -50,10 +50,7 @@ class OmsClientConfig {
         RestClient client = builder
                 .baseUrl(properties.baseUrl())
                 .requestFactory(requests)
-                .requestInterceptor((request, body, execution) -> {
-                    request.getHeaders().setBearerAuth(tokens.issue(properties.audience(), properties.scope()));
-                    return execution.execute(request, body);
-                })
+                .requestInterceptor(new BearerInterceptor(tokens, properties.audience(), properties.scope()))
                 .build();
         OmsQueryApi queries = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(client))
                 .build()

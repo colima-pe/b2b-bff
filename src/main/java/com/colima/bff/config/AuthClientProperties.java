@@ -6,7 +6,7 @@ import java.time.Duration;
 
 // issuer and audience are what a user token must carry
 @ConfigurationProperties("bff.clients.auth")
-record AuthClientProperties(
+public record AuthClientProperties(
         String baseUrl, String clientId, String clientSecret, String issuer, String audience,
         Duration connectTimeout, Duration readTimeout) {
 

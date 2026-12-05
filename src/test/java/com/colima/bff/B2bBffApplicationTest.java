@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("component")
-@Import({TestcontainersConfiguration.class, TestSigningKeys.class, TestAuth.class})
+@Import({TestcontainersConfiguration.class, TestAuth.class})
 @SpringBootTest
 class B2bBffApplicationTest {
 

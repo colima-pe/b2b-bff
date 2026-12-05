@@ -1,9 +1,7 @@
 package com.colima.bff.config;
 
 import com.colima.bff.TestAuth;
-import com.colima.bff.TestSigningKeys;
 import com.colima.bff.TestcontainersConfiguration;
-import com.colima.bff.service.ServiceTokenIssuer;
 import com.nimbusds.jwt.JWTClaimsSet;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -21,16 +19,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Tag("component")
-@Import({TestcontainersConfiguration.class, TestSigningKeys.class, TestAuth.class})
+@Import({TestcontainersConfiguration.class, TestAuth.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityConfigTest {
 
     @Autowired
     MockMvc mvc;
-
-    @Autowired
-    ServiceTokenIssuer serviceTokens;
 
     @Test
     void requiresAToken() throws Exception {
@@ -46,7 +41,8 @@ class SecurityConfigTest {
 
     @Test
     void rejectsServiceTokensFromTheWeb() throws Exception {
-        call(serviceTokens.issue("b2b-pim", "catalog:read")).andExpect(status().isUnauthorized());
+        call(TestAuth.sign(TestAuth.userClaims("b2b-bff").audience("b2b-pim").build()))
+                .andExpect(status().isUnauthorized());
     }
 
     @ParameterizedTest
