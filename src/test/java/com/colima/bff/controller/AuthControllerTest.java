@@ -1,11 +1,10 @@
 package com.colima.bff.controller;
 
+import com.colima.bff.TestAuth;
 import com.colima.bff.TestContracts;
-import com.colima.bff.TestSigningKeys;
 import com.colima.bff.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
-import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -30,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Tag("component")
-@Import({TestcontainersConfiguration.class, TestSigningKeys.class})
+@Import({TestcontainersConfiguration.class, TestAuth.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthControllerTest {
@@ -53,18 +52,15 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.user.passwordHash").doesNotExist());
     }
 
+    // The web uses the token of b2b-auth as is
     @Test
-    void signsUserClaims() throws Exception {
+    void returnsTheTokenOfTheAuthService() throws Exception {
         String body = login("maria@demo.test", "colima-demo").andReturn().getResponse().getContentAsString();
 
         SignedJWT jwt = SignedJWT.parse(JsonPath.read(body, "$.accessToken"));
-        JWTClaimsSet claims = jwt.getJWTClaimsSet();
 
-        assertThat(jwt.verify(new RSASSAVerifier((RSAPublicKey) TestSigningKeys.USER_KEYS.getPublic()))).isTrue();
-        assertThat(claims.getAudience()).containsExactly("app-web");
-        assertThat(claims.getStringClaim("email")).isEqualTo("maria@demo.test");
-        assertThat(claims.getStringClaim("jobTitle")).isEqualTo("Compradora");
-        assertThat(claims.getListClaim("stores")).hasSize(1);
+        assertThat(jwt.verify(new RSASSAVerifier((RSAPublicKey) TestAuth.KEYS.getPublic()))).isTrue();
+        assertThat(jwt.getJWTClaimsSet().getSubject()).isEqualTo(TestAuth.MARIA);
     }
 
     @ParameterizedTest
@@ -83,12 +79,6 @@ class AuthControllerTest {
     void rejectsInvalidBody(String body) throws Exception {
         mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
-    }
-
-    // BCrypt only reads 72 bytes, and these characters take two each
-    @Test
-    void rejectsALongMultibytePasswordAsBadCredentials() throws Exception {
-        login("maria@demo.test", "ñ".repeat(72)).andExpect(status().isUnauthorized());
     }
 
     private ResultActions login(String email, String password) throws Exception {

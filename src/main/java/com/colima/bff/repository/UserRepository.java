@@ -9,6 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public class UserRepository {
@@ -19,19 +20,25 @@ public class UserRepository {
         this.jdbc = jdbc;
     }
 
-    public Optional<UserAccount> findActiveByEmail(String email) {
+    public Optional<UserAccount> findActiveByIdentity(UUID identityId) {
         return jdbc.sql("""
-                        SELECT id, email, password_hash, full_name, job_title
+                        SELECT id, email, full_name, job_title
                         FROM app_user
-                        WHERE active AND lower(email) = lower(:email)
+                        WHERE active AND identity_id = :identityId
                         """)
-                .param("email", email)
+                .param("identityId", identityId)
                 .query((rs, row) -> new UserAccount(
                         rs.getLong("id"),
                         rs.getString("email"),
-                        rs.getString("password_hash"),
                         rs.getString("full_name"),
                         rs.getString("job_title")))
+                .optional();
+    }
+
+    public Optional<Long> findActiveId(UUID identityId) {
+        return jdbc.sql("SELECT id FROM app_user WHERE active AND identity_id = :identityId")
+                .param("identityId", identityId)
+                .query(Long.class)
                 .optional();
     }
 

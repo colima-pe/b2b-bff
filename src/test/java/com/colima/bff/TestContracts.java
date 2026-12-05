@@ -1,11 +1,15 @@
 package com.colima.bff;
 
 import com.atlassian.oai.validator.OpenApiInteractionValidator;
+import com.atlassian.oai.validator.model.SimpleRequest;
+import com.atlassian.oai.validator.model.SimpleResponse;
 import com.atlassian.oai.validator.report.LevelResolver;
 import com.atlassian.oai.validator.report.ValidationReport;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 import com.networknt.schema.InputFormat;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -25,6 +29,22 @@ public final class TestContracts {
     private static final Path COMMANDS = Path.of("contracts/oms-order-commands.yaml");
 
     private TestContracts() {
+    }
+
+    // Last request received by a fake b2b-auth, and what it answered
+    public static void assertLastExchangeMatchesAuthContract(WireMockServer server, String contract) {
+        ServeEvent exchange = server.getAllServeEvents().getFirst();
+        SimpleRequest request = SimpleRequest.Builder.post(exchange.getRequest().getUrl())
+                .withHeader("Authorization", exchange.getRequest().getHeader("Authorization"))
+                .withContentType(exchange.getRequest().getHeader("Content-Type"))
+                .withBody(exchange.getRequest().getBodyAsString())
+                .build();
+        SimpleResponse response = SimpleResponse.Builder.status(exchange.getResponse().getStatus())
+                .withContentType("application/json")
+                .withBody(exchange.getResponse().getBodyAsString())
+                .build();
+        ValidationReport report = validator(contract).validate(request, response);
+        assertThat(report.hasErrors()).as(report.getMessages().toString()).isFalse();
     }
 
     public static void assertMatchesCommandContract(String schemaName, String message) {
@@ -47,10 +67,14 @@ public final class TestContracts {
     }
 
     public static ResultMatcher matches(String contract) {
-        // The validator rejects the reserved .test domain of the demo accounts
+        return openApi().isValid(validator(contract));
+    }
+
+    // The validator rejects the reserved .test domain of the demo accounts
+    private static OpenApiInteractionValidator validator(String contract) {
         LevelResolver levels = LevelResolver.create()
                 .withLevel("validation.request.body.schema.format.email", ValidationReport.Level.IGNORE)
                 .build();
-        return openApi().isValid(OpenApiInteractionValidator.createFor(contract).withLevelResolver(levels).build());
+        return OpenApiInteractionValidator.createFor(contract).withLevelResolver(levels).build();
     }
 }

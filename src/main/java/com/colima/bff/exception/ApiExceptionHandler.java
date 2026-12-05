@@ -17,6 +17,12 @@ class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
+    @ExceptionHandler(LoginUnavailableException.class)
+    ProblemDetail loginUnavailable(LoginUnavailableException e) {
+        log.error("Call to b2b-auth failed", e);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     @ExceptionHandler(StoreAccessDeniedException.class)
     ProblemDetail storeDenied(StoreAccessDeniedException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
