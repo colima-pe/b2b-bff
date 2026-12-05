@@ -29,7 +29,7 @@ class CatalogServiceTest {
     @Test
     void asksForTheSiteOfTheStore() {
         ProductPage expected = new ProductPage(List.of(), 0, 20, 0, 0);
-        given(users.findActiveStore(1, 15)).willReturn(Optional.of(new Store(15, "Store", "Lima", 7)));
+        given(users.findActiveStore(1, 15)).willReturn(Optional.of(new Store(15, "Store", "Lima", 7, "PE")));
         given(pim.products(7, 15, null, 0, 20)).willReturn(expected);
 
         ProductPage page = service.listProducts(1, 15, null, 0, 20);

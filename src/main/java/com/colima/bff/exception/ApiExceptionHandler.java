@@ -27,4 +27,23 @@ class ApiExceptionHandler {
         log.error("Call to b2b-pim failed", e);
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    ProblemDetail orderNotFound(OrderNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(OrderRejectedException.class)
+    ProblemDetail orderRejected(OrderRejectedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", e.reason());
+        problem.setProperty("orderId", e.orderId());
+        return problem;
+    }
+
+    @ExceptionHandler(OrdersUnavailableException.class)
+    ProblemDetail ordersUnavailable(OrdersUnavailableException e) {
+        log.error("Call to b2b-oms failed", e);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
 }

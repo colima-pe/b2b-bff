@@ -27,7 +27,8 @@ class B2bBffApplicationTest {
     // Fails when an endpoint is added or removed without updating the contracts
     @Test
     void exposesExactlyTheEndpointsOfTheContracts() {
-        Set<String> documented = Stream.of("contracts/bff-auth.yaml", "contracts/bff-catalog.yaml")
+        Set<String> documented = Stream.of("contracts/bff-auth.yaml", "contracts/bff-catalog.yaml",
+                        "contracts/bff-orders.yaml")
                 .flatMap(contract -> new OpenAPIV3Parser().read(contract).getPaths().entrySet().stream())
                 .flatMap(path -> path.getValue().readOperationsMap().keySet().stream()
                         .map(method -> method.name() + " /api/v1" + path.getKey()))
