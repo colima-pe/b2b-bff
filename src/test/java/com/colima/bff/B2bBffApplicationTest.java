@@ -28,7 +28,7 @@ class B2bBffApplicationTest {
     @Test
     void exposesExactlyTheEndpointsOfTheContracts() {
         Set<String> documented = Stream.of("contracts/bff-auth.yaml", "contracts/bff-catalog.yaml",
-                        "contracts/bff-orders.yaml")
+                        "contracts/bff-orders.yaml", "contracts/bff-notifications.yaml")
                 .flatMap(contract -> new OpenAPIV3Parser().read(contract).getPaths().entrySet().stream())
                 .flatMap(path -> path.getValue().readOperationsMap().keySet().stream()
                         .map(method -> method.name() + " /api/v1" + path.getKey()))

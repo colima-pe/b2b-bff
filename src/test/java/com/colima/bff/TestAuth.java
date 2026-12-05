@@ -80,7 +80,8 @@ public class TestAuth {
 
     // Service tokens name their audience, so tests can tell them apart
     private static void stubServiceTokens(WireMockServer server) {
-        Map.of("b2b-pim", "catalog:read", "b2b-oms", "orders:read").forEach((audience, scope) ->
+        Map.of("b2b-pim", "catalog:read", "b2b-oms", "orders:read",
+                "b2b-cct", "notifications:read notifications:write").forEach((audience, scope) ->
                 server.stubFor(post(urlPathEqualTo("/oauth/token"))
                         .withFormParam("grant_type", equalTo("client_credentials"))
                         .withFormParam("client_id", equalTo("b2b-bff"))

@@ -51,3 +51,9 @@ bff:
       command-topic: oms.order-commands
       reply-topic: oms.order-replies
       reply-timeout: 10s
+    cct:
+      base-url: ${CCT_BASE_URL}
+      audience: ${CCT_AUDIENCE:b2b-cct}
+      scope: ${CCT_SCOPE:notifications:read notifications:write}
+      connect-timeout: 2s
+      read-timeout: 5s

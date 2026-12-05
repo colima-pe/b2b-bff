@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import com.networknt.schema.InputFormat;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -18,7 +19,9 @@ import org.springframework.test.web.servlet.ResultMatcher;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
 import java.nio.file.Path;
+import java.util.List;
 
 import static com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +48,18 @@ public final class TestContracts {
                 .build();
         ValidationReport report = validator(contract).validate(request, response);
         assertThat(report.hasErrors()).as(report.getMessages().toString()).isFalse();
+    }
+
+    // Every request a fake service received must be one its contract allows
+    public static void assertRequestsMatch(List<LoggedRequest> requests, String contract) {
+        assertThat(requests).isNotEmpty().allSatisfy(logged -> {
+            URI url = URI.create(logged.getUrl());
+            SimpleRequest.Builder request = new SimpleRequest.Builder(logged.getMethod().getName(), url.getPath())
+                    .withHeader("Authorization", logged.getHeader("Authorization"));
+            logged.getQueryParams().forEach((name, value) -> request.withQueryParam(name, value.values()));
+            ValidationReport report = validator(contract).validateRequest(request.build());
+            assertThat(report.hasErrors()).as(report.getMessages().toString()).isFalse();
+        });
     }
 
     public static void assertMatchesCommandContract(String schemaName, String message) {

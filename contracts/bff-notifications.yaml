@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: Colima BFF - Notifications
+  version: 1.0.0
+  description: |
+    Contract between app-web and b2b-bff for notifications, kept by b2b-cct.
+    The bff checks that the store belongs to the user and sends the user id; read marks are per user.
+servers:
+  - url: http://localhost:8080/api/v1
+security:
+  - bearerAuth: []
+paths:
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: Notifications of a store of the user, newest first
+      parameters:
+        - { $ref: '#/components/parameters/StoreId' }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Notification page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '400': { description: Invalid parameters }
+        '401': { description: Missing or invalid token }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /notifications/unread-count:
+    get:
+      operationId: countUnreadNotifications
+      summary: How many notifications of the store the user has not read
+      parameters:
+        - { $ref: '#/components/parameters/StoreId' }
+      responses:
+        '200':
+          description: Unread count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnreadCount' }
+        '400': { description: Invalid parameters }
+        '401': { description: Missing or invalid token }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /notifications/{notificationId}/read:
+    put:
+      operationId: markNotificationRead
+      summary: Mark one notification as read; repeating it is harmless
+      parameters:
+        - { name: notificationId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { $ref: '#/components/parameters/StoreId' }
+      responses:
+        '204': { description: Marked as read }
+        '400': { description: Invalid parameters }
+        '401': { description: Missing or invalid token }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark every notification of the store as read
+      parameters:
+        - { $ref: '#/components/parameters/StoreId' }
+      responses:
+        '204': { description: Marked as read }
+        '400': { description: Invalid parameters }
+        '401': { description: Missing or invalid token }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    StoreId: { name: storeId, in: query, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Notification:
+      type: object
+      required: [id, type, orderId, title, message, createdAt, read]
+      properties:
+        id: { type: integer, format: int64 }
+        type: { type: string, enum: [ORDER_CREATED, ORDER_CONFIRMED, ORDER_CANCELLED, ORDER_REJECTED] }
+        orderId: { type: string }
+        title: { type: string }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+    NotificationPage:
+      type: object
+      required: [items, page, size, totalItems, totalPages, unread]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        unread: { type: integer, format: int64 }
+    UnreadCount:
+      type: object
+      required: [unread]
+      properties:
+        unread: { type: integer, format: int64 }
+    Problem:
+      type: object
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
