@@ -103,6 +103,18 @@ class OrderControllerTest {
         assertExchangeHonorsTheContract("ConfirmOrderCommand");
     }
 
+    @ParameterizedTest
+    @CsvSource({"CRT.PE.00000001, 200", "CRT.PE.00000097, 409", "CRT.PE.00000098, 404"})
+    void cancelsAnOrder(String orderId, int expected) throws Exception {
+        call(post("/api/v1/orders/" + orderId + "/cancellation")
+                .header("Idempotency-Key", UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"storeId\":%d}".formatted(storeId(STORE))))
+                .andExpect(status().is(expected))
+                .andExpect(TestContracts.matches(CONTRACT));
+        assertExchangeHonorsTheContract("CancelOrderCommand");
+    }
+
     @Test
     void readsOrdersFromOms() throws Exception {
         OMS.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/api/v1/orders"))

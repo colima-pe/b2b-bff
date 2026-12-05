@@ -18,6 +18,7 @@ public record Order(
         Instant expiresAt,
         Instant confirmedAt,
         Instant cancelledAt,
+        String cancellationReason,
         String rejectionReason,
         Confirmation confirmation) {
 

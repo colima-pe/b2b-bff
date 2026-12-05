@@ -44,6 +44,20 @@ public sealed interface OrderCommand {
         }
     }
 
+    record Cancel(int schemaVersion, String type, UUID sourceId, String orderId, Instant occurredAt, String sender,
+                  String countryCode, long storeId, long siteId, long userId) implements OrderCommand {
+
+        public static Cancel of(UUID sourceId, String orderId, Instant now, Store store, long userId) {
+            return new Cancel(1, "CANCEL_ORDER", sourceId, orderId, now, "b2b-bff", store.countryCode(), store.id(),
+                    store.siteId(), userId);
+        }
+
+        @Override
+        public String key() {
+            return orderId;
+        }
+    }
+
     record Payment(BigDecimal amount, String currency) {
     }
 }

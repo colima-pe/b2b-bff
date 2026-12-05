@@ -25,7 +25,7 @@ public class TestOms {
              "countryCode":"PE","status":"%s","currency":"PEN","total":295.00,
              "lines":[{"productId":1,"sku":"CEM-001","name":"Cemento","quantity":10,"unitPrice":29.50,"lineTotal":295.00}],
              "createdAt":"2026-12-04T15:00:00Z","expiresAt":"2026-12-04T15:15:00Z","confirmedAt":null,
-             "cancelledAt":null,"rejectionReason":null,"confirmation":null}
+             "cancelledAt":null,"cancellationReason":null,"rejectionReason":null,"confirmation":null}
             """;
 
     @Bean
@@ -70,6 +70,9 @@ public class TestOms {
         private String answer(String payload) {
             JsonNode command = json.readTree(payload);
             received.add(command);
+            if ("CANCEL_ORDER".equals(command.path("type").asString())) {
+                return cancellation(command);
+            }
             boolean create = "CREATE_ORDER".equals(command.path("type").asString());
             int choice = create ? command.path("lines").path(0).path("quantity").asInt()
                     : command.path("payment").path("amount").asInt();
@@ -80,6 +83,16 @@ public class TestOms {
                 case 96 -> reply(command, "ACCEPTED", null, ORDER.formatted("PENDING"));
                 default -> reply(command, "ACCEPTED", null, ORDER.formatted(create ? "CREATED" : "CONFIRMED"));
             };
+        }
+
+        // The order id chooses the answer of a cancellation
+        private static String cancellation(JsonNode command) {
+            String orderId = command.path("orderId").asString();
+            String reason = orderId.endsWith("97") ? "INVALID_STATE"
+                    : orderId.endsWith("98") ? "ORDER_NOT_FOUND" : null;
+            return reply(command, reason == null ? "ACCEPTED" : "REJECTED", reason,
+                    reason == null ? ORDER.formatted("CANCELLED") : "null")
+                    .replace("\"CNF.PE.00000001\"", "null");
         }
 
         private static String reply(JsonNode command, String result, String reason, String order) {
