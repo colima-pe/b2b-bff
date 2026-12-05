@@ -8,3 +8,5 @@ bff:
   clients:
     pim:
       base-url: ${PIM_BASE_URL:http://localhost:8081}
+    oms:
+      base-url: ${OMS_BASE_URL:http://localhost:8082}

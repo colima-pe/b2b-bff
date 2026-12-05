@@ -19,6 +19,13 @@ spring:
       schema: bff
   flyway:
     default-schema: bff
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      properties:
+        max.block.ms: 3000          # fail fast when the broker is down
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 8000
 bff:
   auth:
     issuer: b2b-bff
@@ -37,3 +44,12 @@ bff:
       scope: catalog:read
       connect-timeout: 2s
       read-timeout: 5s
+    oms:
+      base-url: ${OMS_BASE_URL}
+      audience: b2b-oms
+      scope: orders:read
+      connect-timeout: 2s
+      read-timeout: 5s
+      command-topic: oms.order-commands
+      reply-topic: oms.order-replies
+      reply-timeout: 10s
