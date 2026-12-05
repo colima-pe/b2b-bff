@@ -1,11 +1,10 @@
 # Local values; production sets environment variables
 bff:
-  auth:
-    private-key: ${BFF_USER_PRIVATE_KEY_LOCATION:file:./keys/user.key.pem}
-    public-key: ${BFF_USER_PUBLIC_KEY_LOCATION:file:./keys/user.pub.pem}
   tokens:
     private-key: ${BFF_PRIVATE_KEY_LOCATION:file:./keys/b2b-bff.key.pem}
   clients:
+    auth:
+      base-url: ${AUTH_BASE_URL:http://localhost:8083}
     pim:
       base-url: ${PIM_BASE_URL:http://localhost:8081}
     oms:

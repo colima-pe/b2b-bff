@@ -3,6 +3,7 @@ package com.colima.bff.controller;
 import com.colima.bff.model.Brand;
 import com.colima.bff.model.ProductPage;
 import com.colima.bff.service.CatalogService;
+import com.colima.bff.service.UserService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,8 +21,11 @@ class CatalogController {
 
     private final CatalogService catalog;
 
-    CatalogController(CatalogService catalog) {
+    private final UserService users;
+
+    CatalogController(CatalogService catalog, UserService users) {
         this.catalog = catalog;
+        this.users = users;
     }
 
     @GetMapping("/brands")
@@ -36,6 +40,6 @@ class CatalogController {
             @RequestParam(required = false) @Min(1) Long brandId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return catalog.listProducts(Long.parseLong(user.getSubject()), storeId, brandId, page, size);
+        return catalog.listProducts(users.activeUserId(user.getSubject()), storeId, brandId, page, size);
     }
 }

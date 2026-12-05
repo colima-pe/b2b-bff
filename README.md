@@ -3,11 +3,11 @@
 ## Local run
 
     ./dev-keys.sh      # creates keys/ (ignored by git), once
+    # b2b-auth must be running: users sign in through it
     ./mvnw spring-boot:run
 
 The `dev` profile is the default. In production set `SPRING_PROFILES_ACTIVE=prod`,
-`BFF_PRIVATE_KEY_LOCATION`,
-`BFF_USER_PRIVATE_KEY_LOCATION`, `BFF_USER_PUBLIC_KEY_LOCATION`, `PIM_BASE_URL`, `OMS_BASE_URL`,
+`BFF_PRIVATE_KEY_LOCATION`, `AUTH_BASE_URL`, `B2B_BFF_CLIENT_SECRET`, `PIM_BASE_URL`, `OMS_BASE_URL`,
 `KAFKA_BOOTSTRAP_SERVERS` and `BFF_DB_PASSWORD`.
 
 Orders need Kafka and `b2b-oms`: creating and confirming wait for its reply.
@@ -26,5 +26,6 @@ Test classes are named `<Class>Test`; component tests carry `@Tag("component")`.
 
 `contracts/` is the agreed API. Component tests fail when a response does not match it,
 or when an endpoint exists on only one side.
-`oms-order-commands.yaml` is a copy of the one in `b2b-oms`, which owns it: update both together. In dev, Swagger UI is at
+`oms-order-commands.yaml` and `auth-login.yaml` are copies of the ones in `b2b-oms` and `b2b-auth`,
+which own them: update both together. In dev, Swagger UI is at
 http://localhost:8080/swagger-ui.html.

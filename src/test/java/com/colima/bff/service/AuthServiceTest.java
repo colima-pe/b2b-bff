@@ -1,74 +1,84 @@
 package com.colima.bff.service;
 
+import com.colima.bff.client.AuthClient;
 import com.colima.bff.exception.InvalidCredentialsException;
+import com.colima.bff.exception.LoginUnavailableException;
+import com.colima.bff.model.AuthToken;
 import com.colima.bff.model.LoginRequest;
 import com.colima.bff.model.LoginResponse;
 import com.colima.bff.model.UserAccount;
 import com.colima.bff.repository.UserRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 
 class AuthServiceTest {
 
-    private static final UserAccount ACCOUNT = new UserAccount(1, "a@demo.test", "hash", "Ana", "Owner");
+    private static final LoginRequest REQUEST = new LoginRequest("a@demo.test", "secret");
+    private static final UUID IDENTITY = UUID.randomUUID();
 
+    private final AuthClient auth = mock(AuthClient.class);
     private final UserRepository users = mock(UserRepository.class);
-    private final PasswordEncoder passwords = mock(PasswordEncoder.class);
-    private final UserTokenIssuer tokens = mock(UserTokenIssuer.class);
-    private AuthService service;
+    private final AuthService service = new AuthService(auth, users);
 
-    @BeforeEach
-    void createService() {
-        given(passwords.encode(any())).willReturn("unknown-hash");
-        service = new AuthService(users, passwords, tokens);
-    }
-
-    // Valid credentials return a token and the profile
+    // The token of b2b-auth is returned with the local profile
     @Test
-    void returnsATokenForValidCredentials() {
-        given(users.findActiveByEmail("a@demo.test")).willReturn(Optional.of(ACCOUNT));
+    void returnsTheTokenAndTheProfile() {
+        given(auth.userToken(REQUEST)).willReturn(new AuthToken("token", 3600, IDENTITY));
+        given(users.findActiveByIdentity(IDENTITY))
+                .willReturn(Optional.of(new UserAccount(1, "a@demo.test", "Ana", "Owner")));
         given(users.findActiveStores(1)).willReturn(List.of());
-        given(passwords.matches("secret", "hash")).willReturn(true);
-        given(tokens.issue(any())).willReturn("token");
-        given(tokens.lifetimeSeconds()).willReturn(3600L);
 
-        LoginResponse response = service.login(new LoginRequest("a@demo.test", "secret"));
+        LoginResponse response = service.login(REQUEST);
 
         assertThat(response.accessToken()).isEqualTo("token");
         assertThat(response.expiresIn()).isEqualTo(3600);
         assertThat(response.user().fullName()).isEqualTo("Ana");
     }
 
-    // A wrong password issues no token
+    // An account without an active local profile cannot enter
     @Test
-    void rejectsAWrongPassword() {
-        given(users.findActiveByEmail("a@demo.test")).willReturn(Optional.of(ACCOUNT));
+    void rejectsAnAccountWithoutProfile() {
+        given(auth.userToken(REQUEST)).willReturn(new AuthToken("token", 3600, IDENTITY));
+        given(users.findActiveByIdentity(IDENTITY)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.login(new LoginRequest("a@demo.test", "wrong")))
-                .isInstanceOf(InvalidCredentialsException.class);
-
-        then(tokens).shouldHaveNoInteractions();
+        assertThatThrownBy(() -> service.login(REQUEST)).isInstanceOf(InvalidCredentialsException.class);
     }
 
-    // Unknown emails still compare a hash, so they take the same time
+    // Only invalid_credentials is the user's fault
+    @ParameterizedTest
+    @CsvSource({"invalid_credentials, true", "invalid_client, false"})
+    void tellsBadCredentialsFromABadClient(String error, boolean usersFault) {
+        given(auth.userToken(REQUEST)).willThrow(HttpClientErrorException.create(HttpStatus.UNAUTHORIZED,
+                "Unauthorized", HttpHeaders.EMPTY, "{\"error\":\"%s\"}".formatted(error).getBytes(),
+                StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> service.login(REQUEST))
+                .isInstanceOf(usersFault ? InvalidCredentialsException.class : LoginUnavailableException.class);
+
+        then(users).shouldHaveNoInteractions();
+    }
+
+    // A silent b2b-auth is reported as unavailable
     @Test
-    void comparesAHashForUnknownEmails() {
-        given(users.findActiveByEmail("x@demo.test")).willReturn(Optional.empty());
+    void reportsAnUnavailableAuthService() {
+        given(auth.userToken(REQUEST)).willThrow(new ResourceAccessException("timeout"));
 
-        assertThatThrownBy(() -> service.login(new LoginRequest("x@demo.test", "secret")))
-                .isInstanceOf(InvalidCredentialsException.class);
-
-        then(passwords).should().matches("secret", "unknown-hash");
+        assertThatThrownBy(() -> service.login(REQUEST)).isInstanceOf(LoginUnavailableException.class);
     }
 }

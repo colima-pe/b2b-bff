@@ -1,5 +1,6 @@
 package com.colima.bff.client;
 
+import com.colima.bff.TestAuth;
 import com.colima.bff.TestSigningKeys;
 import com.colima.bff.TestcontainersConfiguration;
 import com.colima.bff.model.ProductPage;
@@ -31,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Tag("component")
-@Import({TestcontainersConfiguration.class, TestSigningKeys.class})
+@Import({TestcontainersConfiguration.class, TestSigningKeys.class, TestAuth.class})
 @SpringBootTest
 class PimClientTest {
 

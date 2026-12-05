@@ -18,21 +18,15 @@ public class TestSigningKeys {
 
     public static final KeyPair KEYS = newKeyPair();
 
-    public static final KeyPair USER_KEYS = newKeyPair();
-
     @Bean
     static DynamicPropertyRegistrar signingKeys() {
         String service = "file:" + write("PRIVATE KEY", KEYS.getPrivate().getEncoded());
-        String userPrivate = "file:" + write("PRIVATE KEY", USER_KEYS.getPrivate().getEncoded());
-        String userPublic = "file:" + write("PUBLIC KEY", USER_KEYS.getPublic().getEncoded());
         return registry -> {
             registry.add("BFF_PRIVATE_KEY_LOCATION", () -> service);
-            registry.add("BFF_USER_PRIVATE_KEY_LOCATION", () -> userPrivate);
-            registry.add("BFF_USER_PUBLIC_KEY_LOCATION", () -> userPublic);
         };
     }
 
-    private static KeyPair newKeyPair() {
+    static KeyPair newKeyPair() {
         try {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
             generator.initialize(2048);

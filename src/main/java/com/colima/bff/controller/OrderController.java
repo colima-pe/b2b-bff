@@ -7,6 +7,7 @@ import com.colima.bff.model.Order;
 import com.colima.bff.model.OrderPage;
 import com.colima.bff.model.enums.OrderStatus;
 import com.colima.bff.service.OrderService;
+import com.colima.bff.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -34,8 +35,11 @@ class OrderController {
 
     private final OrderService orders;
 
-    OrderController(OrderService orders) {
+    private final UserService users;
+
+    OrderController(OrderService orders, UserService users) {
         this.orders = orders;
+        this.users = users;
     }
 
     // 202 while the stock reservation is still being retried
@@ -75,7 +79,7 @@ class OrderController {
         return orders.get(userId(user), storeId, orderId);
     }
 
-    private static long userId(Jwt user) {
-        return Long.parseLong(user.getSubject());
+    private long userId(Jwt user) {
+        return users.activeUserId(user.getSubject());
     }
 }

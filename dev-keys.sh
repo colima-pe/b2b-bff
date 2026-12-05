@@ -1,5 +1,5 @@
 #!/bin/sh
-# Creates the local RSA key pairs: service tokens and user tokens
+# Creates the local RSA key pair that signs service tokens
 set -eu
 dir="$(dirname "$0")/keys"
 mkdir -p "$dir"
@@ -10,4 +10,3 @@ create() {
     echo "$1 keys created in $dir"
 }
 create b2b-bff
-create user

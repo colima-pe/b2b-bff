@@ -1,16 +1,10 @@
 package com.colima.bff.config;
 
+import com.colima.bff.TestAuth;
 import com.colima.bff.TestSigningKeys;
 import com.colima.bff.TestcontainersConfiguration;
-import com.colima.bff.model.User;
 import com.colima.bff.service.ServiceTokenIssuer;
-import com.colima.bff.service.UserTokenIssuer;
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
-import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,24 +16,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.time.Instant;
-import java.util.Date;
-import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Tag("component")
-@Import({TestcontainersConfiguration.class, TestSigningKeys.class})
+@Import({TestcontainersConfiguration.class, TestSigningKeys.class, TestAuth.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityConfigTest {
 
     @Autowired
     MockMvc mvc;
-
-    @Autowired
-    UserTokenIssuer userTokens;
 
     @Autowired
     ServiceTokenIssuer serviceTokens;
@@ -52,7 +40,7 @@ class SecurityConfigTest {
     // An unknown path answers 404 only once the token is accepted
     @Test
     void acceptsAUserToken() throws Exception {
-        call(userTokens.issue(new User(1, "a@demo.test", "Ana", "Owner", List.of())))
+        call(TestAuth.sign(TestAuth.userClaims(TestAuth.MARIA).build()))
                 .andExpect(status().isNotFound());
     }
 
@@ -64,31 +52,23 @@ class SecurityConfigTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "other-app"})
     void rejectsUserTokensForAnotherAudience(String audience) throws Exception {
-        JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
-                .issuer("b2b-bff")
-                .expirationTime(Date.from(Instant.now().plusSeconds(60)));
-        if (!audience.isEmpty()) {
-            claims.audience(audience);
-        }
+        JWTClaimsSet.Builder claims = TestAuth.userClaims(TestAuth.MARIA)
+                .audience(audience.isEmpty() ? null : audience);
 
-        call(sign(claims.build())).andExpect(status().isUnauthorized());
+        call(TestAuth.sign(claims.build())).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void rejectsUserTokensWithoutExpiration() throws Exception {
-        call(sign(new JWTClaimsSet.Builder().issuer("b2b-bff").audience("app-web").build()))
+    void rejectsUserTokensFromAnotherIssuerOrWithoutExpiration() throws Exception {
+        call(TestAuth.sign(TestAuth.userClaims(TestAuth.MARIA).issuer("b2b-bff").build()))
+                .andExpect(status().isUnauthorized());
+        call(TestAuth.sign(TestAuth.userClaims(TestAuth.MARIA).expirationTime(null).build()))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void publishesTheApiDocs() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
-    }
-
-    private static String sign(JWTClaimsSet claims) throws JOSEException {
-        SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
-        jwt.sign(new RSASSASigner(TestSigningKeys.USER_KEYS.getPrivate()));
-        return jwt.serialize();
     }
 
     private ResultActions call(String token) throws Exception {
