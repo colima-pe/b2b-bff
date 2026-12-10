@@ -47,6 +47,18 @@ class ApiExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(NotificationNotFoundException.class)
+    ProblemDetail notificationNotFound(NotificationNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    // The web asks every few seconds, so a warning without the stack trace is enough
+    @ExceptionHandler(NotificationsUnavailableException.class)
+    ProblemDetail notificationsUnavailable(NotificationsUnavailableException e) {
+        log.warn("Call to b2b-cct failed: {}", e.getCause().getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     @ExceptionHandler(OrdersUnavailableException.class)
     ProblemDetail ordersUnavailable(OrdersUnavailableException e) {
         log.error("Call to b2b-oms failed", e);
